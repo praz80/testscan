@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TestScan</title>
+<meta name="claude:search" content="TestScan adalah dasbor penjelajah blok untuk jaringan uji Ethereum Sepolia. Menampilkan blok terbaru, harga gas, saldo alamat, dan detail transaksi, mirip Etherscan versi testnet. Halaman hosting memakai data contoh; berkas lokal memakai data langsung.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%234f46e5%27/%3E%3Ctext x=%2732%27 y=%2740%27 font-size=%2723%27 font-family=%27Arial%27 font-weight=%27bold%27 fill=%27white%27 text-anchor=%27middle%27%3ETSP%3C/text%3E%3C/svg%3E">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--text:#14171f;--muted:#6b7280;--line:#e5e7eb;--accent:#4f46e5;--ok:#16a34a;--err:#dc2626;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1117;--card:#181b24;--text:#e8eaf0;--muted:#9097a6;--line:#2a2e3a;--accent:#818cf8;--ok:#4ade80;--err:#f87171;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1117;--card:#181b24;--text:#e8eaf0;--muted:#9097a6;--line:#2a2e3a;--accent:#818cf8;--ok:#4ade80;--err:#f87171;color-scheme:dark}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+.demo{background:#fef3c7;color:#78350f;border:1px solid #f59e0b;border-radius:10px;padding:10px 12px;font-size:13px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:16px}
+.wrap{max-width:900px;margin:0 auto;display:grid;gap:14px}
+h1{font-size:20px;margin:0;line-height:1.2}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{width:42px;height:42px;border-radius:11px;background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;letter-spacing:.02em;flex:none}
+.sub{color:var(--muted);font-size:12px}
+h2{font-size:14px;margin:0 0 10px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.top{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+input,select,button{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0}
+input{flex:1 1 220px}
+button{background:var(--accent);color:#fff;border:0;cursor:pointer;font-weight:600}
+button:disabled{opacity:.5}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stat b{display:block;font-size:20px;word-break:break-all}
+.stat span{color:var(--muted);font-size:12px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--muted);margin-right:6px}
+.dot.ok{background:var(--ok)}.dot.err{background:var(--err)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px;white-space:nowrap}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:600}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.out{margin-top:10px;font-size:13px;word-break:break-all}
+.out div{padding:3px 0}.out i{color:var(--muted);font-style:normal;display:inline-block;min-width:90px}
+.err{color:var(--err)}
+a{color:var(--accent)}
+.foot{color:var(--muted);font-size:12px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">TSP</div>
+      <div><h1>TestScan</h1><div class="sub">TSP · TestScan by Prasetyo</div></div>
+    </div>
+    <div><span class="dot" id="dot"></span><span id="status">Menghubungkan…</span></div>
+  </div>
+
+  <div class="demo" id="demo" hidden>Mode demo: halaman ini tidak bisa menjangkau node RPC, jadi angka di bawah adalah data contoh, bukan data jaringan sungguhan. Unduh dan buka berkas .html secara lokal untuk data langsung.</div>
+
+  <div class="card">
+    <h2>Jaringan</h2>
+    <div class="row">
+      <select id="net">
+        <option value="https://ethereum-sepolia-rpc.publicnode.com|https://sepolia.etherscan.io">Ethereum Sepolia</option>
+        <option value="custom">RPC kustom…</option>
+      </select>
+      <input id="rpc" placeholder="URL RPC" spellcheck="false">
+      <button id="connect">Hubungkan</button>
+    </div>
+  </div>
+
+  <div class="card stats">
+    <div class="stat"><span>Chain ID</span><b id="chain">–</b></div>
+    <div class="stat"><span>Blok terbaru</span><b id="head">–</b></div>
+    <div class="stat"><span>Harga gas</span><b id="gas">–</b></div>
+  </div>
+
+  <div class="card">
+    <h2>Blok terbaru</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>Blok</th><th>Waktu</th><th>Tx</th><th>Gas terpakai</th><th>Validator</th></tr></thead>
+      <tbody id="blocks"><tr><td colspan="5">Memuat…</td></tr></tbody>
+    </table></div>
+  </div>
+
+  <div class="card">
+    <h2>Cek saldo alamat</h2>
+    <div class="row"><input id="addr" class="mono" placeholder="0x… (40 karakter hex)" spellcheck="false"><button id="goAddr">Cek</button></div>
+    <div class="out" id="addrOut"></div>
+  </div>
+
+  <div class="card">
+    <h2>Cek transaksi</h2>
+    <div class="row"><input id="txh" class="mono" placeholder="0x… (hash 64 karakter hex)" spellcheck="false"><button id="goTx">Cek</button></div>
+    <div class="out" id="txOut"></div>
+  </div>
+
+  <div class="foot">TestScan by Prasetyo (TSP). Data langsung dari node RPC publik. Hanya untuk jaringan uji; token testnet tidak bernilai.</div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let rpcUrl = "", explorer = "", timer = null;
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const short = h => h ? h.slice(0, 8) + "…" + h.slice(-6) : "–";
+const num = h => Number(BigInt(h));
+
+let demo = false;
+function mock(method, params) {
+  const nowS = Math.floor(Date.now() / 1000), head = 12000000 + Math.floor((nowS - 1.76e9) / 12);
+  const hx = n => "0x" + BigInt(n).toString(16);
+  const addr = n => "0x" + (BigInt(n) * 7919n + 0xabcdef123456789n).toString(16).padStart(40, "a").slice(-40);
+  switch (method) {
+    case "eth_chainId": return "0xaa36a7";
+    case "eth_blockNumber": return hx(head);
+    case "eth_gasPrice": return hx(1500000000 + (head % 700) * 1000000);
+    case "eth_getBlockByNumber": {
+      const n = Number(BigInt(params[0]));
+      return {number: hx(n), timestamp: hx(nowS - (head - n) * 12), gasLimit: hx(36000000),
+        gasUsed: hx(6000000 + (n % 17) * 1200000), miner: addr(n), transactions: new Array(5 + (n % 40)).fill(0)};
+    }
+    case "eth_getBalance": return hx(1234500000000000000n);
+    case "eth_getTransactionCount": return "0x1b";
+    case "eth_getCode": return "0x";
+    case "eth_getTransactionByHash":
+      return {blockNumber: hx(head - 3), from: addr(1), to: addr(2), value: hx(250000000000000000n)};
+    case "eth_getTransactionReceipt": return {status: "0x1", gasUsed: "0x5208"};
+    default: throw new Error("Metode tidak tersedia di mode demo");
+  }
+}
+
+async function rpc(method, params = []) {
+  if (demo) return mock(method, params);
+  const r = await fetch(rpcUrl, {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({jsonrpc: "2.0", id: 1, method, params})
+  });
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  const j = await r.json();
+  if (j.error) throw new Error(j.error.message || "Error RPC");
+  return j.result;
+}
+
+function fmtEth(hex) {
+  const wei = BigInt(hex), base = 10n ** 18n;
+  const frac = (wei % base).toString().padStart(18, "0").slice(0, 6).replace(/0+$/, "");
+  return (wei / base).toString() + (frac ? "." + frac : "") + " ETH";
+}
+const fmtGwei = hex => (Number(BigInt(hex)) / 1e9).toFixed(3) + " gwei";
+function ago(ts) {
+  const s = Math.max(0, Math.floor(Date.now() / 1000) - ts);
+  return s < 60 ? s + " dtk lalu" : s < 3600 ? Math.floor(s / 60) + " mnt lalu" : Math.floor(s / 3600) + " jam lalu";
+}
+function setStatus(ok, text) {
+  $("dot").className = "dot " + (ok ? "ok" : "err");
+  $("status").textContent = text;
+}
+const link = (path, label) => explorer ? `<a href="${esc(explorer + path)}" target="_blank" rel="noopener">${esc(label)}</a>` : esc(label);
+
+async function refresh() {
+  try {
+    const [chain, head, gas] = await Promise.all([rpc("eth_chainId"), rpc("eth_blockNumber"), rpc("eth_gasPrice")]);
+    $("chain").textContent = num(chain);
+    $("head").textContent = num(head).toLocaleString("id-ID");
+    $("gas").textContent = fmtGwei(gas);
+    const n = num(head);
+    const blocks = await Promise.all(
+      Array.from({length: 8}, (_, i) => rpc("eth_getBlockByNumber", ["0x" + (n - i).toString(16), false]))
+    );
+    $("blocks").innerHTML = blocks.filter(Boolean).map(b => {
+      const used = num(b.gasUsed), lim = num(b.gasLimit);
+      const pct = lim ? ((used / lim) * 100).toFixed(1) + "%" : "–";
+      return `<tr><td>${link("/block/" + num(b.number), num(b.number).toLocaleString("id-ID"))}</td>` +
+        `<td>${esc(ago(num(b.timestamp)))}</td><td>${b.transactions.length}</td>` +
+        `<td>${pct}</td><td class="mono">${esc(short(b.miner))}</td></tr>`;
+    }).join("");
+    setStatus(true, demo ? "Mode demo" : "Terhubung");
+  } catch (e) {
+    if (e instanceof TypeError && !demo) {
+      demo = true;
+      $("demo").hidden = false;
+      return refresh();
+    }
+    setStatus(false, "Gagal: " + e.message);
+  }
+}
+
+function connect() {
+  demo = false; $("demo").hidden = true;
+  rpcUrl = $("rpc").value.trim();
+  if (!/^https?:\/\//.test(rpcUrl)) { setStatus(false, "URL RPC tidak valid"); return; }
+  clearInterval(timer);
+  setStatus(false, "Menghubungkan…");
+  refresh();
+  timer = setInterval(refresh, 12000);
+}
+
+function pickNet() {
+  const v = $("net").value;
+  if (v === "custom") { $("rpc").value = ""; explorer = ""; $("rpc").focus(); return; }
+  const [url, exp] = v.split("|");
+  $("rpc").value = url; explorer = exp;
+  connect();
+}
+
+function rows(pairs) {
+  return pairs.map(([k, v]) => `<div><i>${esc(k)}</i>${v}</div>`).join("");
+}
+
+async function checkAddr() {
+  const a = $("addr").value.trim(), out = $("addrOut");
+  if (!/^0x[0-9a-fA-F]{40}$/.test(a)) { out.innerHTML = '<span class="err">Alamat tidak valid.</span>'; return; }
+  out.textContent = "Memuat…";
+  try {
+    const [bal, nonce, code] = await Promise.all([
+      rpc("eth_getBalance", [a, "latest"]), rpc("eth_getTransactionCount", [a, "latest"]), rpc("eth_getCode", [a, "latest"])
+    ]);
+    out.innerHTML = rows([
+      ["Saldo", esc(fmtEth(bal))],
+      ["Jumlah tx", String(num(nonce))],
+      ["Tipe", code === "0x" ? "Akun biasa (EOA)" : "Smart contract"],
+      ["Explorer", link("/address/" + a, "Buka di explorer")]
+    ]);
+  } catch (e) { out.innerHTML = `<span class="err">${esc(e.message)}</span>`; }
+}
+
+async function checkTx() {
+  const h = $("txh").value.trim(), out = $("txOut");
+  if (!/^0x[0-9a-fA-F]{64}$/.test(h)) { out.innerHTML = '<span class="err">Hash transaksi tidak valid.</span>'; return; }
+  out.textContent = "Memuat…";
+  try {
+    const [tx, rc] = await Promise.all([rpc("eth_getTransactionByHash", [h]), rpc("eth_getTransactionReceipt", [h])]);
+    if (!tx) { out.textContent = "Transaksi tidak ditemukan di jaringan ini."; return; }
+    const status = !rc ? "Pending" : rc.status === "0x1" ? "Berhasil" : "Gagal";
+    out.innerHTML = rows([
+      ["Status", esc(status)],
+      ["Blok", tx.blockNumber ? esc(String(num(tx.blockNumber))) : "–"],
+      ["Dari", `<span class="mono">${esc(tx.from)}</span>`],
+      ["Ke", `<span class="mono">${esc(tx.to || "(pembuatan kontrak)")}</span>`],
+      ["Nilai", esc(fmtEth(tx.value))],
+      ["Gas terpakai", rc ? esc(String(num(rc.gasUsed))) : "–"],
+      ["Explorer", link("/tx/" + h, "Buka di explorer")]
+    ]);
+  } catch (e) { out.innerHTML = `<span class="err">${esc(e.message)}</span>`; }
+}
+
+$("net").addEventListener("change", pickNet);
+$("connect").addEventListener("click", connect);
+$("goAddr").addEventListener("click", checkAddr);
+$("goTx").addEventListener("click", checkTx);
+$("addr").addEventListener("keydown", e => e.key === "Enter" && checkAddr());
+$("txh").addEventListener("keydown", e => e.key === "Enter" && checkTx());
+pickNet();
+</script>
+</body>
+</html>
